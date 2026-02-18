@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Search Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.95) 0%, rgba(30, 30, 30, 0.95) 100%);
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            border-bottom: 3px solid #000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-header-left {
+            flex: 1;
+        }
+
+        .chat-header h1 {
+            color: white;
+            font-size: 1.8em;
+            margin: 0;
+        }
+
+        .chat-header p {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 0.95em;
+            margin: 5px 0 0 0;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .clear-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .clear-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: #fff;
+        }
+
+        .message {
+            display: flex;
+            gap: 10px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.bot {
+            justify-content: flex-start;
+        }
+
+        .message-content {
+            max-width: 70%;
+            border-radius: 12px;
+            padding: 12px 16px;
+        }
+
+        .message.user .message-content {
+            background: #000;
+            color: white;
+            border-radius: 12px 2px 12px 12px;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            border-radius: 2px 12px 12px 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .message-image {
+            max-width: 100%;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            max-height: 250px;
+            object-fit: cover;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(0, 0, 0, 0.4);
+        }
+
+        .message-image:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            border-color: rgba(0, 0, 0, 0.7);
+        }
+
+        .message-text {
+            word-break: break-word;
+        }
+
+        .similar-gallery {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 15px;
+            padding: 10px 0;
+        }
+
+        .similar-item {
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            position: relative;
+        }
+
+        .similar-item:hover {
+            transform: scale(1.08);
+        }
+
+        .similar-item img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 2px solid #f0f0f0;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .similar-item:hover img {
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+            border-color: #000;
+        }
+
+        .similarity-badge {
+            font-size: 0.75em;
+            color: white;
+            font-weight: bold;
+            margin-top: 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            padding: 4px 8px;
+            border-radius: 12px;
+            display: inline-block;
+            box-shadow: 0 2px 6px rgba(76, 175, 80, 0.3);
+        }
+
+        .similarity-badge.high {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+        }
+
+        .similarity-badge.medium {
+            background: linear-gradient(135deg, #FFC107 0%, #FFB300 100%);
+            color: #333;
+        }
+
+        .similarity-badge.low {
+            background: linear-gradient(135deg, #FF9800 0%, #F57C00 100%);
+        }
+
+        .similarity-name {
+            font-size: 0.7em;
+            color: #999;
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: none;
+        }
+
+        .no-results {
+            color: #999;
+            padding: 20px;
+            text-align: center;
+            background: #f5f5f5;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            padding: 12px 16px;
+            background: white;
+            border-radius: 2px 12px 12px 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #667eea;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% { opacity: 0.3; }
+            30% { opacity: 1; }
+        }
+
+        .chat-input-area {
+            background: white;
+            padding: 16px;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .upload-input-wrapper {
+            position: relative;
+            flex: 1;
+        }
+
+        .upload-area {
+            border: 2px dashed #000;
+            border-radius: 8px;
+            padding: 12px 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #f0f0f0;
+        }
+
+        .upload-area:hover {
+            border-color: #1a1a1a;
+            background: #e6e6e6;
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+        }
+
+        .upload-area input[type="file"] {
+            display: none;
+        }
+
+        .upload-text {
+            color: #000;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #000 0%, #1a1a1a 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .send-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .error-banner {
+            background: #fee;
+            color: #c33;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            display: none;
+            border-left: 4px solid #c33;
+        }
+
+        .error-banner.active {
+            display: block;
+        }
+
+        .error-close {
+            float: right;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .message-content {
+                max-width: 85%;
+            }
+
+            .similar-gallery {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .chat-header h1 {
+                font-size: 1.4em;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .similar-gallery {
+                grid-template-columns: repeat(1, 1fr);
+            }
+        }
+
+        /* Image Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.active {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            position: relative;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            max-width: 90%;
+            max-height: 90vh;
+            overflow: auto;
+            animation: slideUp 0.3s ease;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            color: #999;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+
+        .modal-close:hover {
+            color: #333;
+        }
+
+        .modal-image {
+            max-width: 100%;
+            max-height: 70vh;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .modal-info {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+
+        .modal-info-item {
+            margin: 8px 0;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .modal-info-label {
+            font-weight: 600;
+            color: #666;
+        }
+
+        .modal-info-value {
+            color: #333;
+        }
+
+        .message-meta {
+            font-size: 0.75em;
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 6px;
+        }
+
+        .message.bot .message-meta {
+            color: #999;
+        }
+
+        /* Stats Badge */
+        .stats-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #000 0%, #1a1a1a 100%);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75em;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <div class="chat-header-left">
+                <h1>🤖 Image Search Assistant</h1>
+                <p>Upload images to find similar ones using AI-powered vector search</p>
+            </div>
+            <div class="header-actions">
+                <button class="clear-btn" onclick="clearChat()" title="Clear chat history">🗑️ Clear Chat</button>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                <div class="message-content">
+                    <div class="message-text">👋 Hello! I'm your image search assistant. Upload an image and I'll find similar ones for you.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-input-area">
+            <div class="error-banner" id="errorBanner">
+                <span class="error-close" onclick="closeError()">&times;</span>
+                <span id="errorText"></span>
+            </div>
+            <div class="upload-input-wrapper">
+                <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                    <div class="upload-text">📤 Click or drag images here</div>
+                    <input type="file" id="fileInput" accept="image/*" multiple>
+                </div>
+            </div>
+            <button class="send-btn" id="sendBtn" onclick="triggerUpload()" title="Upload and search">Search</button>
+        </div>
+    </div>
+
+    <!-- Image Preview Modal -->
+    <div class="modal" id="imageModal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeModal()">&times;</span>
+            <img class="modal-image" id="modalImage" alt="Preview">
+            <div class="modal-info">
+                <div class="modal-info-item">
+                    <span class="modal-info-label">File Name:</span>
+                    <span class="modal-info-value" id="modalFileName"></span>
+                </div>
+                <div class="modal-info-item">
+                    <span class="modal-info-label">Similarity:</span>
+                    <span class="modal-info-value" id="modalSimilarity"></span>
+                </div>
+                <div class="modal-info-item">
+                    <span class="modal-info-label">Image ID:</span>
+                    <span class="modal-info-value" id="modalImageId"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = "http://localhost:8000";
+        const chatMessages = document.getElementById("chatMessages");
+        const uploadArea = document.getElementById("uploadArea");
+        const fileInput = document.getElementById("fileInput");
+        const errorBanner = document.getElementById("errorBanner");
+        const errorText = document.getElementById("errorText");
+        const sendBtn = document.getElementById("sendBtn");
+        const imageModal = document.getElementById("imageModal");
+        const modalImage = document.getElementById("modalImage");
+
+        let pendingFiles = [];
+        let uploadCount = 0;
+
+        // Drag and drop
+        uploadArea.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            uploadArea.classList.add("dragover");
+        });
+
+        uploadArea.addEventListener("dragleave", () => {
+            uploadArea.classList.remove("dragover");
+        });
+
+        uploadArea.addEventListener("drop", (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove("dragover");
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                pendingFiles = Array.from(files);
+            }
+        });
+
+        // File input change
+        fileInput.addEventListener("change", (e) => {
+            if (e.target.files.length > 0) {
+                pendingFiles = Array.from(e.target.files);
+            }
+        });
+
+        // Modal functions
+        function openModal(imageSrc, fileName, similarity, imageId) {
+            modalImage.src = imageSrc;
+            document.getElementById("modalFileName").textContent = fileName;
+            document.getElementById("modalSimilarity").textContent = similarity + "%";
+            document.getElementById("modalImageId").textContent = imageId || "N/A";
+            imageModal.classList.add("active");
+        }
+
+        function closeModal() {
+            imageModal.classList.remove("active");
+        }
+
+        // Close modal when clicking outside
+        imageModal.addEventListener("click", (e) => {
+            if (e.target === imageModal) {
+                closeModal();
+            }
+        });
+
+        function closeError() {
+            errorBanner.classList.remove("active");
+        }
+
+        function showError(message) {
+            errorText.textContent = message;
+            errorBanner.classList.add("active");
+        }
+
+        function scrollToBottom() {
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addMessage(content, isUser = false, timestamp = new Date()) {
+            const message = document.createElement("div");
+            message.className = `message ${isUser ? "user" : "bot"}`;
+            const timeStr = timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            message.innerHTML = `
+                <div class="message-content">
+                    ${content}
+                    <div class="message-meta">${timeStr}</div>
+                </div>
+            `;
+            chatMessages.appendChild(message);
+            scrollToBottom();
+            return message;
+        }
+
+        function addTypingIndicator() {
+            const message = document.createElement("div");
+            message.className = "message bot";
+            message.innerHTML = `
+                <div class="message-content">
+                    <div class="typing-indicator">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            `;
+            chatMessages.appendChild(message);
+            scrollToBottom();
+            return message;
+        }
+
+        function getSimilarityClass(percentage) {
+            if (percentage >= 90) return "high";
+            if (percentage >= 80) return "medium";
+            return "low";
+        }
+
+        async function triggerUpload() {
+            if (pendingFiles.length === 0) {
+                showError("Please select at least one image.");
+                return;
+            }
+
+            await handleFileUpload(pendingFiles);
+            pendingFiles = [];
+            fileInput.value = "";
+        }
+
+        async function handleFileUpload(files) {
+            // Validate files
+            const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+            const validFiles = [];
+
+            for (let file of files) {
+                if (!allowedTypes.includes(file.type)) {
+                    showError(`${file.name}: Invalid file type. Please upload images (JPG, PNG, GIF, or WebP).`);
+                    continue;
+                }
+
+                if (file.size > 10 * 1024 * 1024) {
+                    showError(`${file.name}: File is too large. Maximum size is 10MB.`);
+                    continue;
+                }
+
+                validFiles.push(file);
+            }
+
+            if (validFiles.length === 0) {
+                showError("No valid files to upload.");
+                return;
+            }
+
+            closeError();
+            sendBtn.disabled = true;
+            uploadCount++;
+
+            try {
+                // Create FormData with all files
+                const formData = new FormData();
+                validFiles.forEach((file) => {
+                    formData.append("files", file);
+                });
+
+                // Add user message with images
+                validFiles.forEach((file) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const imageSrc = e.target.result;
+                        const messageContent = `
+                            <img src="${imageSrc}" class="message-image" alt="${file.name}" onclick="openModal('${imageSrc}', '${file.name}', '', '')">
+                            <div class="message-text"><strong>${file.name}</strong></div>
+                        `;
+                        addMessage(messageContent, true);
+                    };
+                    reader.readAsDataURL(file);
+                });
+
+                // Show typing indicator
+                const typingMsg = addTypingIndicator();
+
+                // Upload multiple images
+                const response = await fetch(`${API_BASE_URL}/upload-multiple`, {
+                    method: "POST",
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || "Upload failed");
+                }
+
+                const data = await response.json();
+
+                // Remove typing indicator
+                typingMsg.remove();
+
+                // Display results for all uploaded images
+                displayChatResults(validFiles, data);
+
+            } catch (error) {
+                console.error("Error:", error);
+                showError(`Error: ${error.message}`);
+            } finally {
+                sendBtn.disabled = false;
+            }
+        }
+
+        function displayChatResults(files, data) {
+            const uploadedResults = data.uploaded_results || [];
+
+            if (uploadedResults.length === 0) {
+                addMessage("❌ No files were successfully uploaded. Please try again.");
+                return;
+            }
+
+            uploadedResults.forEach((result, index) => {
+                const file = files[index];
+
+                // Skip failed uploads
+                if (result.status === "error") {
+                    addMessage(`❌ <strong>${file.name}</strong>: ${result.error}`);
+                    return;
+                }
+
+                // Display similar images
+                const similarImages = (result.similar_images || []).filter(img => img.id !== result.image_id);
+
+                let responseContent = "";
+                
+                if (similarImages.length === 0) {
+                    responseContent = `
+                        <div class="message-text"><strong>🔍 Search Results for ${file.name}</strong></div>
+                        <div class="no-results">No similar images found in the index. Try uploading more images to build the search database.</div>
+                    `;
+                } else {
+                    const similarityClass = getSimilarityClass(similarImages[0].similarity_percentage);
+                    responseContent = `
+                        <div class="message-text"><strong>🔍 Similar Images Found</strong> <span class="stats-badge">${similarImages.length} matches</span></div>
+                        <div class="similar-gallery">
+                            ${similarImages.map((image, idx) => {
+                                const simClass = getSimilarityClass(image.similarity_percentage);
+                                return `
+                                    <div class="similar-item">
+                                        <img src="${image.blob_url}" alt="${image.file_name}" 
+                                            onclick="openModal('${image.blob_url}', '${image.file_name}', '${image.similarity_percentage}', '${image.id}')"
+                                            onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%22100%22%3E%3Crect fill=%22%23ddd%22 width=%22100%22 height=%22100%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-family=%22Arial%22 font-size=%2214%22 fill=%22%23999%22%3EImage%3C/text%3E%3C/svg%3E'">
+                                        <div class="similarity-badge ${simClass}">✓ ${image.similarity_percentage}%</div>
+                                        <div class="similarity-name">${image.file_name}</div>
+                                    </div>
+                                `;
+                            }).join("")}
+                        </div>
+                    `;
+                }
+
+                addMessage(responseContent);
+            });
+        }
+
+        function clearChat() {
+            if (confirm("Are you sure you want to clear the chat history?")) {
+                chatMessages.innerHTML = `
+                    <div class="message bot">
+                        <div class="message-content">
+                            <div class="message-text">👋 Hello! I'm your image search assistant. Upload an image and I'll find similar ones for you.</div>
+                        </div>
+                    </div>
+                `;
+                uploadCount = 0;
+            }
+        }
+
+        // Check API health on load
+        window.addEventListener("load", async () => {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                if (!response.ok) {
+                    console.warn("Backend API is not running. Please start the FastAPI server.");
+                    showError("⚠️ Backend API is not running. Please start: python main.py");
+                }
+            } catch (error) {
+                console.warn("Cannot connect to backend:", error);
+                showError("⚠️ Cannot connect to backend API. Make sure FastAPI server is running on http://localhost:8000");
+            }
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") closeModal();
+        });
+    </script>
+</body>
+</html>
